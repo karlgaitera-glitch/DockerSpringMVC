@@ -2,11 +2,11 @@ services:
   # 1. Oracle Database Service
   oracle_db:
     image: gvenzl/oracle-free:latest
-    container_name: oracle_container
+    container_name: oracle_db
     environment:
-      - ORACLE_PASSWORD=julia
+      - ORACLE_PASSWORD=manapapa
       - APP_USER=oracle_user
-      - APP_USER_PASSWORD=julia
+      - APP_USER_PASSWORD=manapapa
     ports:
       - "1521:1521" 
     volumes:
@@ -20,20 +20,36 @@ services:
 
   # 2. Spring Boot Service
   backend_app:
-    build: ./hibernate-demo  # Points to the folder containing your backend Dockerfile
-    container_name: spring_backend
+    build:   # Points to the folder containing your backend Dockerfile
+      context: ./spring_mvc
+      dockerfile: Dockerfile
+      target: backend-run
+    container_name: spring_back
     ports:
       - "8080:8080"   # Exposes your REST APIs to your desktop browser/Postman
     environment:
-      - DB_HOST=oracle_container  # Uses the database service name as the hostname
+      - DB_HOST=oracle_db  # Uses the database service name as the hostname
       - DB_PORT=1521
       - DB_SERVICE=FREEPDB1
       - DB_USER=oracle_user
-      - DB_PASS=julia
+      - DB_PASS=manapapa
     depends_on:
       # Waits for the DB container to start before running Spring Boot
       oracle_db:
         condition: service_healthy
+
+  # 3. Front End
+  frontend_app:
+    build:
+      context: ./spring_mvc
+      dockerfile: Dockerfile
+      target: frontend-run
+    container_name: spring_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend_app
+    
         
 volumes:
   oradata:  # Ensures your data isn't deleted when the container stops
